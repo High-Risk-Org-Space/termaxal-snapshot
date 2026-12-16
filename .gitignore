@@ -1,0 +1,11 @@
+/target/
+*.sock
+*.lock
+!/Cargo.lock
+apps/**/build/
+apps/**/.dart_tool/
+apps/**/.flutter-plugins*
+dist/
+build/
+
+__pycache__/

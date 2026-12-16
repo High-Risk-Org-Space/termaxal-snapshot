@@ -1,0 +1,16 @@
+[package]
+name = "termaxal-testsshd"
+description = "Throwaway SSH/SFTP server for tests and local development: public-key auth, a disk-backed SFTP subsystem rooted at a folder, and direct-tcpip forwarding. Never shipped."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+repository.workspace = true
+license-file.workspace = true
+
+[dependencies]
+russh.workspace = true
+russh-sftp.workspace = true
+tokio.workspace = true
+rand = { version = "0.10", features = ["thread_rng"] }
+anyhow.workspace = true

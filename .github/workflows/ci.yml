@@ -1,0 +1,190 @@
+# Manual test run. Deliberately workflow_dispatch only: automated runner minutes
+# are disabled by policy (see release.yml), so there is no push/pull_request
+# trigger. Do not add one without the owner's say-so.
+# No secrets, signing or release steps here.
+name: CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (test, fmt, clippy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Matches rust-toolchain.toml.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ci-rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Test
+        run: cargo test --workspace
+      - name: Format (workspace crates only, not vendor/)
+        run: cargo fmt --check -p termaxal-core -p termaxal-cli -p termaxal-testsshd
+      - name: Clippy (report only, never fails the job)
+        run: cargo clippy --workspace --all-targets
+        continue-on-error: true
+
+  msrv:
+    name: MSRV 1.89 (cargo check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.89.0
+      - name: Check
+        # `+1.89.0` overrides rust-toolchain.toml.
+        run: cargo +1.89.0 check --workspace
+
+  flutter:
+    name: Flutter (analyze, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/termaxal_gui
+    steps:
+      - uses: actions/checkout@v4
+      # Pinned to match release.yml. Local verification used Flutter 3.50.1.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+      - run: flutter pub get
+      - name: Analyze (infos are not fatal)
+        run: flutter analyze --no-fatal-infos
+      - name: Test
+        # e2e tests skip themselves without their TERMAXAL_E2E_* env vars.
+        run: flutter test
+
+  android-emulator:
+    name: 'Android emulator (integration: launch, settings, SSH flow)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/termaxal_gui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+      # Matches rust-toolchain.toml; x86_64 target for the emulator ABI.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          targets: x86_64-linux-android
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ci-android-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - run: flutter pub get
+      - name: Build embedded daemon (x86_64) and start disposable SSH server
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          # Locate the NDK that ships with the runner image; install one if
+          # the image ever stops bundling it.
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          NDK_DIR="$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+            "$SDK/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264"
+            NDK_DIR="$SDK/ndk/26.3.11579264"
+          fi
+          NDK_BIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "Using NDK at $NDK_DIR"
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$NDK_BIN/x86_64-linux-android24-clang"
+          export CC_x86_64_linux_android="$NDK_BIN/x86_64-linux-android24-clang"
+          export CXX_x86_64_linux_android="$NDK_BIN/x86_64-linux-android24-clang++"
+          export AR_x86_64_linux_android="$NDK_BIN/llvm-ar"
+          export RANLIB_x86_64_linux_android="$NDK_BIN/llvm-ranlib"
+          # Embedded daemon for the emulator ABI (debug build; stripped) plus
+          # the throwaway SSH server for the runner host.
+          cargo build -p termaxal-core --target x86_64-linux-android
+          cargo build -p termaxal-testsshd
+          JNI_DIR="apps/termaxal_gui/android/app/src/main/jniLibs/x86_64"
+          mkdir -p "$JNI_DIR"
+          cp target/x86_64-linux-android/debug/libtermaxal_core.so "$JNI_DIR/"
+          "$NDK_BIN/llvm-strip" --strip-unneeded "$JNI_DIR/libtermaxal_core.so" || true
+          file "$JNI_DIR/libtermaxal_core.so"
+          # Capture nm output to a file before grepping: piping into
+          # `grep -q` under pipefail lets grep exit at the first match
+          # while llvm-nm is still writing, so llvm-nm dies on EPIPE
+          # (exit 74, no message) and pipefail fails the step even
+          # though the symbol is present.
+          if ! "$NDK_BIN/llvm-nm" -D "$JNI_DIR/libtermaxal_core.so" > "$RUNNER_TEMP/libtermaxal_core.nm"; then
+            echo "llvm-nm failed; falling back to GNU nm"
+            nm -D "$JNI_DIR/libtermaxal_core.so" > "$RUNNER_TEMP/libtermaxal_core.nm"
+          fi
+          grep termaxal_embedded_daemon_start "$RUNNER_TEMP/libtermaxal_core.nm" || {
+            echo "termaxal_embedded_daemon_start not exported by libtermaxal_core.so"
+            wc -l "$RUNNER_TEMP/libtermaxal_core.nm"
+            exit 1
+          }
+          # Disposable SSH server on the runner host. The emulator reaches the
+          # host loopback at 10.0.2.2, so binding 127.0.0.1 is enough and the
+          # server is never exposed beyond the runner. The one-time password
+          # is generated for this run only; it reaches the app as a dart-define
+          # and the server through its environment (never an argument).
+          PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$PASSWORD"
+          echo "TERMAXAL_E2E_SSH_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/testsshd-root"
+          TERMAXAL_TESTSSHD_PASSWORD="$PASSWORD" nohup ./target/debug/termaxal-testsshd \
+            --root "$RUNNER_TEMP/testsshd-root" \
+            --bind 127.0.0.1 --port 2222 --allow-shell \
+            > "$RUNNER_TEMP/testsshd.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/testsshd.pid"
+          for _ in $(seq 1 50); do
+            grep -q "listening on 127.0.0.1:2222" "$RUNNER_TEMP/testsshd.log" && break
+            sleep 0.2
+          done
+          grep -q "listening on 127.0.0.1:2222" "$RUNNER_TEMP/testsshd.log" || {
+            echo "testsshd did not start:"; cat "$RUNNER_TEMP/testsshd.log"; exit 1; }
+          timeout 5 bash -c '</dev/tcp/127.0.0.1/2222'
+          echo "testsshd listening on 127.0.0.1:2222 (emulator: 10.0.2.2:2222)"
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Integration tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: apps/termaxal_gui
+          script: flutter test integration_test/app_test.dart -d emulator-5554 --dart-define=TERMAXAL_E2E_REQUIRE_SSH=1 --dart-define=TERMAXAL_E2E_SSH_HOST=10.0.2.2 --dart-define=TERMAXAL_E2E_SSH_PORT=2222 --dart-define=TERMAXAL_E2E_SSH_USER=tester --dart-define=TERMAXAL_E2E_SSH_PASSWORD=$TERMAXAL_E2E_SSH_PASSWORD
+      - name: Disposable SSH server log
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          cat "$RUNNER_TEMP/testsshd.log" || true
+          kill "$(cat "$RUNNER_TEMP/testsshd.pid")" 2>/dev/null || true

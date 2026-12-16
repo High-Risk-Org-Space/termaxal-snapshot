@@ -1,0 +1,30 @@
+TERMAXAL (Terminal + Maximalist)
+================================
+
+Copyright (c) 2026 Termaxal Authors. All Rights Reserved.
+Confidential and Proprietary.
+
+NOTICE TO RECIPIENTS:
+---------------------
+This software and binary distribution is proprietary, confidential, and not for
+public release. Possession, installation, execution, copying, reverse engineering,
+decompilation, transfer, or distribution of this software without prior express
+written authorization from Termaxal Authors is strictly prohibited and unlawful.
+
+If you have obtained or received this binary, installer, or software package
+without authorization or in error, you are not licensed to use it. You must
+immediately cease all use, discontinue execution, and permanently delete and
+destroy all copies from your systems, devices, and storage media.
+
+THIRD-PARTY OPEN-SOURCE SOFTWARE ACKNOWLEDGMENTS:
+-------------------------------------------------
+Termaxal incorporates or links with certain third-party open-source components
+under permissive licenses (including MIT, Apache-2.0, and BSD-3-Clause).
+Termaxal Authors acknowledge and respect the contributions of the open-source
+community.
+
+A complete list of third-party software components, their respective copyright
+holders, and license texts is provided in the accompanying THIRD_PARTY_LICENSES.txt
+file. These third-party licenses apply strictly to their respective third-party
+components and do not grant any rights or licenses to the proprietary Termaxal
+codebase or binaries.

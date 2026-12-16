@@ -1,0 +1,50 @@
+TERMAXAL PROPRIETARY SOFTWARE LICENSE AGREEMENT
+================================================
+
+Copyright (c) 2026 Termaxal Authors.
+All Rights Reserved.
+
+CONFIDENTIAL AND PROPRIETARY
+----------------------------
+
+This software, source code, documentation, algorithms, specification, and
+associated binary distributions (collectively, the "Software") are the exclusive
+proprietary and confidential property of Termaxal Authors ("Licensor").
+
+1. RESERVATION OF RIGHTS
+   Licensor retains all rights, title, ownership, and interest in and to the
+   Software, including all copyrights, patents, trade secrets, trademarks, and
+   other intellectual property rights therein. No license, right, title, or
+   interest in or to the Software is granted, transferred, or assigned to you,
+   whether by implication, estoppel, or otherwise, except as expressly agreed
+   upon in writing by Licensor.
+
+2. PROHIBITED USES
+   Except with the express prior written consent of Licensor, you shall NOT:
+   (a) Copy, reproduce, publish, transmit, or distribute the Software or any
+       portion thereof, in whole or in part, in any format or medium;
+   (b) Decompile, disassemble, reverse engineer, decrypt, extract, or otherwise
+       attempt to derive the source code, underlying ideas, or structure of the
+       Software or binary distributions;
+   (c) Modify, translate, adapt, alter, or create derivative works of the Software;
+   (d) Rent, lease, loan, sell, resell, sublicense, assign, commercialize, or
+       otherwise make the Software available to any third party;
+   (e) Remove, alter, or obscure any copyright, trademark, confidentiality, or
+       other proprietary rights notices on or within the Software, source code,
+       binaries, or documentation.
+
+3. UNAUTHORIZED POSSESSION
+   If you have obtained access to, possession of, or a copy of this Software
+   (whether in source code, binary, or any other form) without express written
+   authorization from Licensor, you are not authorized to use, execute, inspect,
+   or retain it. You are required to immediately cease all use and permanently
+   delete and destroy all copies of the Software in your possession or control.
+
+4. DISCLAIMER OF WARRANTIES
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. IN NO EVENT
+   SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES,
+   OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE,
+   ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+   DEALINGS IN THE SOFTWARE.

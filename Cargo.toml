@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+members = ["crates/termaxal-core", "crates/termaxal-cli", "crates/termaxal-testsshd"]
+# Vendored snapshots are consumed as path dependencies, never built as members.
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.18"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license-file = "LICENSE"
+repository = "https://github.com/High-Risk-Org-Space/termaxal"
+
+[workspace.dependencies]
+termaxal-core = { path = "crates/termaxal-core" }
+# `ring` instead of the default `aws-lc-rs` backend: no cmake/clang needed, and
+# it cross-compiles cleanly to Android/iOS for the embedded (mobile) build.
+russh = { path = "vendor/russh/russh", default-features = false, features = ["ring", "rsa", "flate2"] }
+russh-config = { path = "vendor/russh/russh-config" }
+russh-sftp = "3.0.1"
+base64ct = { version = "1.6", features = ["alloc"] }
+bytes = "1"
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+rand_core = { version = "0.6", features = ["getrandom"] }
+ratatui = { path = "vendor/ratatui/ratatui", default-features = false, features = ["crossterm", "all-widgets", "layout-cache"] }
+tokio = { version = "1.40", features = ["rt-multi-thread", "macros", "net", "io-util", "io-std", "sync", "time", "signal", "process", "fs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+# Release-manifest signatures for the self-updater (already in the tree via russh).
+ed25519-dalek = "3"
+getrandom = "0.4"
+# Updater HTTPS client (rustls on ring, already in the tree via russh; Mozilla roots).
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+libc = "0.2"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Threading",
+    "Win32_System_Pipes",
+    "Win32_System_Console",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+] }
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
